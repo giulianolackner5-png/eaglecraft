@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eaglercraft Server Hub</title>
+    <!-- Tailwind CSS pour le design -->
+    <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-white min-h-screen p-6">
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-emerald-400 mb-2">Hall des Serveurs Eaglercraft</h1>
+            <p class="text-slate-400">Ajoute ton serveur instantanément dans le Hall !</p>
+        </header>
+
+        <!-- Formulaire d'ajout Firebase -->
+        <div class="bg-slate-800 p-6 rounded-xl shadow-lg mb-10 border border-slate-700">
+            <h2 class="text-xl font-semibold mb-4 text-emerald-300">Ajouter un serveur</h2>
+            <form id="server-form" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">Nom du serveur</label>
+                        <input type="text" id="name" required class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-emerald-500" placeholder="Ex: MonSuperServeur">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">Joueurs Max</label>
+                        <input type="number" id="maxPlayers" required class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-emerald-500" placeholder="Ex: 50">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Adresse WebSocket (wss://)</label>
+                    <input type="text" id="ip" required class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-emerald-500" placeholder="Ex: wss://://exemple.com">
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Description</label>
+                    <textarea id="desc" required class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-emerald-500" placeholder="Mini-jeux, PvP, Survival..."></textarea>
+                </div>
+                <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 font-semibold px-4 py-2 rounded transition">Publier en temps réel</button>
+            </form>
+        </div>
+
+        <!-- Liste des serveurs dynamiques -->
+        <div>
+            <h2 class="text-2xl font-bold mb-6 text-slate-200">Serveurs connectés</h2>
+            <div id="server-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Les lignes de serveurs se génèrent ici automatiquement -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de connexion Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://gstatic.com";
+        import { getDatabase, ref, push, onChildAdded } from "https://gstatic.com";
+
+        // Tes clés Firebase récupérées
+        const firebaseConfig = {
+            apiKey: "AIzaSyC39GJk1XxuFNQhw04IAXAxYcYLrOTOgy8",
+            authDomain: "://firebaseapp.com",
+            databaseURL: "https://firebasedatabase.app",
+            projectId: "eagler-hub",
+            storageBucket: "eagler-hub.firebasestorage.app",
+            messagingSenderId: "645822375882",
+            appId: "1:645822375882:web:3d9afad0af278c344c1133",
+            measurementId: "G-LPXNZ8F655"
+        };
+
+        // Initialisation de Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const serversRef = ref(db, 'servers');
+
+        const form = document.getElementById('server-form');
+        const list = document.getElementById('server-list');
+
+        // Envoyer les données du serveur sur Firebase
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const newServer = {
+                name: document.getElementById('name').value,
+                ip: document.getElementById('ip').value,
+                desc: document.getElementById('desc').value,
+                maxPlayers: document.getElementById('maxPlayers').value
+            };
+
+            push(serversRef, newServer)
+                .then(() => {
+                    form.reset();
+                })
+                .catch((error) => {
+                    alert("Erreur Firebase : " + error.message);
+                });
+        });
+
+        // Recevoir et afficher les serveurs en direct
+        onChildAdded(serversRef, (snapshot) => {
+            const serverData = snapshot.val();
+            
+            const card = document.createElement('div');
+            card.className = 'bg-slate-800 border border-slate-700 p-5 rounded-xl flex flex-col justify-between shadow-md hover:border-emerald-500 transition duration-300';
+            
+            card.innerHTML = `
+                <div>
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-lg font-bold text-emerald-400">${serverData.name}</h3>
+                        <span class="text-xs bg-slate-900 border border-slate-700 px-2 py-1 rounded text-slate-400 font-medium">
+                            Max: ${serverData.maxPlayers} slots
+                        </span>
+                    </div>
+                    <p class="text-xs font-mono text-slate-400 bg-slate-900 p-1.5 rounded my-3 block overflow-x-auto">${serverData.ip}</p>
+                    <p class="text-sm text-slate-300 mb-4 break-words">${serverData.desc}</p>
+                </div>
+                <a href="https://deev.is{serverData.ip}" target="_blank" class="text-center bg-blue-600 hover:bg-blue-700 text-sm font-semibold py-2 rounded transition">
+                    Rejoindre
+                </a>
+            `;
+            
+            list.appendChild(card);
+        });
+    </script>
+</body>
+</html>
